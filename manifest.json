@@ -1,0 +1,9 @@
+{
+  "name": "Voice Snooker Scorer",
+  "short_name": "Snooker Scorer",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#123d2a",
+  "theme_color": "#123d2a",
+  "description": "Voice-operated snooker scoreboard"
+}

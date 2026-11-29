@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123d2a">
+<title>Voice Snooker Scorer</title>
+<link rel="manifest" href="./manifest.json">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#123d2a;color:#fff;font-family:Arial,sans-serif;padding:16px}
+main{max-width:650px;margin:auto}.card{background:#174b35;border:1px solid #387354;border-radius:16px;padding:16px;margin:12px 0}
+h1{text-align:center;font-size:1.5rem;margin:10px 0}input{font-size:1rem;padding:10px;border-radius:8px;border:0;width:100%;margin:5px 0}
+.row{display:flex;gap:10px}.row>*{flex:1}.score{font-size:2.7rem;font-weight:bold;text-align:center}.name{text-align:center;font-size:1.2rem}
+button{font-size:1.1rem;padding:14px;border:0;border-radius:12px;margin:5px 0;cursor:pointer;background:#eee;color:#152b20;font-weight:600}
+button:active{transform:scale(.98)}.ball{color:white}.red{background:#c33}.yellow{background:#e6c229;color:#111}.green{background:#28934f}.brown{background:#7a4c32}.blue{background:#3285d5}.pink{background:#e88bb8;color:#222}.black{background:#222;color:#fff}.white{background:#fff}
+#listen{width:100%;background:#c2e5d1}.active{outline:3px solid #ffe69a}.small{font-size:.9rem;opacity:.85}.status{text-align:center;font-size:1.15rem;min-height:28px}.history{max-height:180px;overflow:auto;font-size:.95rem}.history div{padding:5px;border-bottom:1px solid #38654c}
+</style>
+</head>
+<body><main>
+<h1>🎱 Voice Snooker Scorer</h1>
+<div class="card row"><div><label>Player 1</label><input id="p1" value="Adam"></div><div><label>Player 2</label><input id="p2" value="Brian"></div></div>
+<div class="card row"><div><div class="name" id="n1">Adam</div><div class="score" id="s1">0</div></div><div><div class="name" id="n2">Brian</div><div class="score" id="s2">0</div></div></div>
+<div class="card"><div class="status" id="status">Adam to play · reds remaining: 15</div><div class="status small" id="break">Break: 0</div>
+<button id="listen">🎙️ Start listening</button><div class="status small" id="heard">Voice transcript will appear here</div>
+<div class="row"><button onclick="pot('red')">Red · 1</button><button onclick="pot('yellow')">Yellow · 2</button><button onclick="pot('green')">Green · 3</button></div>
+<div class="row"><button onclick="pot('brown')">Brown · 4</button><button onclick="pot('blue')">Blue · 5</button><button onclick="pot('pink')">Pink · 6</button></div>
+<div class="row"><button onclick="pot('black')">Black · 7</button><button onclick="miss()">Miss / end visit</button></div>
+<button onclick="foulPrompt()" style="width:100%">Foul</button>
+<div class="row"><button onclick="undo()">↩ Undo</button><button onclick="newFrame()">New frame</button></div>
+</div>
+<div class="card"><strong>Recent actions</strong><div class="history" id="history"></div></div>
+<div class="card small">Voice commands: red, yellow, green, brown, blue, pink, black, miss, end turn, foul, undo. For fouls, say "foul 4", "foul 5", etc. You can also use the buttons.</div>
+</main>
+<script>
+let state={scores:[0,0],turn:0,reds:15,phase:'reds',nextColor:2,break:0,history:[],log:[]};
+let recognition=null, listening=false;
+const points={red:1,yellow:2,green:3,brown:4,blue:5,pink:6,black:7};
+function names(){return [document.getElementById('p1').value||'Player 1',document.getElementById('p2').value||'Player 2']}
+function say(t){if(!('speechSynthesis' in window))return; speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='en-GB';speechSynthesis.speak(u)}
+function render(){let ns=names();document.getElementById('n1').textContent=ns[0];document.getElementById('n2').textContent=ns[1];document.getElementById('s1').textContent=state.scores[0];document.getElementById('s2').textContent=state.scores[1];document.getElementById('break').textContent='Break: '+state.break;
+let phase=state.phase==='reds'?'reds remaining: '+state.reds:state.phase==='colors'?'colour sequence · '+(['','yellow','green','brown','blue','pink','black'][state.nextColor]||''):'clear-up';
+document.getElementById('status').textContent=ns[state.turn]+' to play · '+phase;
+document.getElementById('history').innerHTML=state.log.slice(-12).reverse().map(x=>'<div>'+x+'</div>').join('')}
+function save(){state.history.push(JSON.parse(JSON.stringify({scores:state.scores,turn:state.turn,reds:state.reds,phase:state.phase,nextColor:state.nextColor,break:state.break,log:state.log})));if(state.history.length>50)state.history.shift()}
+function log(t){state.log.push(t);render()}
+function pot(ball){ball=ball.toLowerCase();if(!(ball in points))return;
+if(state.phase==='reds'){if(ball!=='red'){say('A red is required');return}save();state.scores[state.turn]+=1;state.break+=1;state.reds=Math.max(0,state.reds-1);log(names()[state.turn]+' potted red (+1)');state.phase='colourAfterRed';render();return}
+if(state.phase==='colourAfterRed'){if(ball==='red'){say('A colour is required');return}save();state.scores[state.turn]+=points[ball];state.break+=points[ball];log(names()[state.turn]+' potted '+ball+' (+'+points[ball]+')');state.phase=state.reds>0?'reds':'colors';state.nextColor=2;render();return}
+if(state.phase==='colors'){let expected=['','yellow','green','brown','blue','pink','black'][state.nextColor];if(ball!==expected){say('Expected '+expected);return}save();state.scores[state.turn]+=points[ball];state.break+=points[ball];log(names()[state.turn]+' potted '+ball+' (+'+points[ball]+')');state.nextColor++;if(state.nextColor>7){say('Frame complete');state.phase='finished'}render();return}
+if(state.phase==='finished'){say('Frame is finished. Start a new frame.');return}}
+
+function miss(){if(state.phase==='finished')return;save();log(names()[state.turn]+' ended visit');state.turn=1-state.turn;state.break=0;if(state.phase==='colourAfterRed')state.phase='reds';render();say(names()[state.turn]+' to play. '+names()[0]+' '+state.scores[0]+'. '+names()[1]+' '+state.scores[1]+'.')}
+function foulPrompt(){let val=prompt('Foul points (4 to 7):','4');if(val!==null)foul(parseInt(val,10))}
+function foul(v){if(!Number.isFinite(v))return;v=Math.max(4,Math.min(7,v));if(state.phase==='finished')return;save();let other=1-state.turn;state.scores[other]+=v;log('Foul: '+v+' points to '+names()[other]);state.turn=other;state.break=0;if(state.phase==='colourAfterRed')state.phase='reds';render();say('Foul. '+v+' points to '+names()[other]+'. '+names()[other]+' '+state.scores[other]+'. '+names()[state.turn]+' to play.')}
+function undo(){if(!state.history.length){say('Nothing to undo');return}let prev=state.history.pop();Object.assign(state,prev);render();say('Undone')}
+function newFrame(){if(confirm('Start a new frame?')){state={scores:[0,0],turn:0,reds:15,phase:'reds',nextColor:2,break:0,history:[],log:[]};render();say(names()[0]+' to play')}}
+function command(txt){txt=txt.toLowerCase().trim();document.getElementById('heard').textContent='Heard: '+txt;
+if(txt.includes('undo'))return undo();if(txt.includes('miss')||txt.includes('end turn')||txt.includes('end visit')||txt.includes('safety'))return miss();
+if(txt.includes('foul')){let m=txt.match(/[4-7]/);return foul(m?parseInt(m[0]):4)}
+for(let b of ['red','yellow','green','brown','blue','pink','black'])if(txt.includes(b)){pot(b);return}
+say('Sorry, I did not understand');}
+function start(){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('Speech recognition is not supported in this browser. Try Chrome on Android.');return}
+recognition=new SR();recognition.lang='en-GB';recognition.continuous=true;recognition.interimResults=false;recognition.onresult=e=>{let t=e.results[e.results.length-1][0].transcript;command(t)};recognition.onerror=e=>{document.getElementById('heard').textContent='Voice error: '+e.error};recognition.onend=()=>{if(listening)try{recognition.start()}catch(e){}};listening=true;document.getElementById('listen').textContent='🔴 Stop listening';recognition.start()}
+function stop(){listening=false;if(recognition)recognition.stop();document.getElementById('listen').textContent='🎙️ Start listening'}
+document.getElementById('listen').onclick=()=>listening?stop():start();
+document.getElementById('p1').oninput=render;document.getElementById('p2').oninput=render;
+render();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
