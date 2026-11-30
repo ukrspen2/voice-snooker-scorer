@@ -101,7 +101,7 @@ if(state.pendingReplay && (txt.includes('play again')||txt.includes('replay'))){
 if(state.pendingReplay && (txt.includes('continue')||txt.includes('no replay')||txt.includes('play from here'))){return declineReplay()}
 if(txt.includes('foul')){
  let spoken=txt.replace(/four/g,'4').replace(/five/g,'5').replace(/six/g,'6').replace(/seven/g,'7');
- let m=spoken.match(/\\b([4-7])\\b/);
+ let m=spoken.match(/\b([4-7])\b/);
  let penalty=m?parseInt(m[1],10):4;
  let ns=names().map(n=>n.toLowerCase());
  let recipient=null;
