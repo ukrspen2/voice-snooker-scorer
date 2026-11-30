@@ -28,41 +28,43 @@ button:active{transform:scale(.98)}.ball{color:white}.red{background:#c33}.yello
 <div class="row"><button onclick="undo()">↩ Undo</button><button onclick="newFrame()">New frame</button></div>
 </div>
 <div class="card"><strong>Recent actions</strong><div class="history" id="history"></div></div>
-<div class="card small">Voice commands: red, yellow, green, brown, blue, pink, black, miss, end turn, foul, undo. For fouls, say "foul 4", "foul 5", etc. You can also use the buttons.</div>
+<div class="card small">Voice commands: red, yellow, green, brown, blue, pink, black, miss, end turn, foul, free ball, cancel free ball, undo. For fouls, say "foul 4", "foul 5", etc. You can also use the buttons.</div>
 </main>
 <script>
-let state={scores:[0,0],turn:0,reds:15,phase:'reds',nextColor:2,break:0,history:[],log:[]};
+let state={scores:[0,0],turn:0,reds:15,phase:'reds',nextColor:2,break:0,history:[],log:[],freeBall:false};
 let recognition=null, listening=false;
 const points={red:1,yellow:2,green:3,brown:4,blue:5,pink:6,black:7};
 function names(){return [document.getElementById('p1').value||'Player 1',document.getElementById('p2').value||'Player 2']}
 function say(t){if(!('speechSynthesis' in window))return; speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='en-GB';speechSynthesis.speak(u)}
 function render(){let ns=names();document.getElementById('n1').textContent=ns[0];document.getElementById('n2').textContent=ns[1];document.getElementById('s1').textContent=state.scores[0];document.getElementById('s2').textContent=state.scores[1];document.getElementById('break').textContent='Break: '+state.break;
-let phase=state.phase==='reds'?'reds remaining: '+state.reds:state.phase==='colors'?'colour sequence · '+(['','yellow','green','brown','blue','pink','black'][state.nextColor]||''):'clear-up';
-document.getElementById('status').textContent=ns[state.turn]+' to play · '+phase;
+let phase=state.phase==='reds'?'reds remaining: '+state.reds:state.phase==='colourAfterRed'?'colour after red':state.phase==='colors'?'colour sequence · '+(['','yellow','green','brown','blue','pink','black'][state.nextColor]||''):'clear-up';
+document.getElementById('status').textContent=ns[state.turn]+' to play · '+phase+(state.freeBall?' · FREE BALL ACTIVE':'');
 document.getElementById('history').innerHTML=state.log.slice(-12).reverse().map(x=>'<div>'+x+'</div>').join('')}
-function save(){state.history.push(JSON.parse(JSON.stringify({scores:state.scores,turn:state.turn,reds:state.reds,phase:state.phase,nextColor:state.nextColor,break:state.break,log:state.log})));if(state.history.length>50)state.history.shift()}
+function save(){state.history.push(JSON.parse(JSON.stringify({scores:state.scores,turn:state.turn,reds:state.reds,phase:state.phase,nextColor:state.nextColor,break:state.break,log:state.log,freeBall:state.freeBall})));if(state.history.length>50)state.history.shift()}
 function log(t){state.log.push(t);render()}
+function activateFreeBall(){if(state.phase!=='reds'){say('Free ball is only supported while reds are on');return}if(state.freeBall){say('Free ball already active');return}save();state.freeBall=true;log(names()[state.turn]+' awarded a free ball');say('Free ball activated. Pot your nominated red.');render()}
+function cancelFreeBall(){if(!state.freeBall){say('No free ball is active');return}save();state.freeBall=false;log('Free ball cancelled');render();say('Free ball cancelled')}
 function pot(ball){ball=ball.toLowerCase();if(!(ball in points))return;
-if(state.phase==='reds'){if(ball!=='red'){say('A red is required');return}save();state.scores[state.turn]+=1;state.break+=1;state.reds=Math.max(0,state.reds-1);log(names()[state.turn]+' potted red (+1)');state.phase='colourAfterRed';render();return}
+if(state.phase==='reds'){if(ball!=='red'&&!state.freeBall){say('A red is required');return}save();if(state.freeBall){state.scores[state.turn]+=1;state.break+=1;log(names()[state.turn]+' potted free ball ('+ball+' counted as red, +1)');state.freeBall=false;state.phase='colourAfterRed';say('Free ball registered. One point. Play a colour.');render();return}state.scores[state.turn]+=1;state.break+=1;state.reds=Math.max(0,state.reds-1);log(names()[state.turn]+' potted red (+1)');state.phase='colourAfterRed';render();return}
 if(state.phase==='colourAfterRed'){if(ball==='red'){say('A colour is required');return}save();state.scores[state.turn]+=points[ball];state.break+=points[ball];log(names()[state.turn]+' potted '+ball+' (+'+points[ball]+')');state.phase=state.reds>0?'reds':'colors';state.nextColor=2;render();return}
 if(state.phase==='colors'){let expected=['','yellow','green','brown','blue','pink','black'][state.nextColor];if(ball!==expected){say('Expected '+expected);return}save();state.scores[state.turn]+=points[ball];state.break+=points[ball];log(names()[state.turn]+' potted '+ball+' (+'+points[ball]+')');state.nextColor++;if(state.nextColor>7){say('Frame complete');state.phase='finished'}render();return}
 if(state.phase==='finished'){say('Frame is finished. Start a new frame.');return}}
-
-function miss(){if(state.phase==='finished')return;save();log(names()[state.turn]+' ended visit');state.turn=1-state.turn;state.break=0;if(state.phase==='colourAfterRed')state.phase='reds';render();say(names()[state.turn]+' to play. '+names()[0]+' '+state.scores[0]+'. '+names()[1]+' '+state.scores[1]+'.')}
+function miss(){if(state.phase==='finished')return;save();state.freeBall=false;log(names()[state.turn]+' ended visit');state.turn=1-state.turn;state.break=0;if(state.phase==='colourAfterRed')state.phase='reds';render();say(names()[state.turn]+' to play. '+names()[0]+' '+state.scores[0]+'. '+names()[1]+' '+state.scores[1]+'.')}
 function foulPrompt(){let val=prompt('Foul points (4 to 7):','4');if(val!==null)foul(parseInt(val,10))}
-function foul(v){if(!Number.isFinite(v))return;v=Math.max(4,Math.min(7,v));if(state.phase==='finished')return;save();let other=1-state.turn;state.scores[other]+=v;log('Foul: '+v+' points to '+names()[other]);state.turn=other;state.break=0;if(state.phase==='colourAfterRed')state.phase='reds';render();say('Foul. '+v+' points to '+names()[other]+'. '+names()[other]+' '+state.scores[other]+'. '+names()[state.turn]+' to play.')}
+function foul(v){if(!Number.isFinite(v))return;v=Math.max(4,Math.min(7,v));if(state.phase==='finished')return;save();let other=1-state.turn;state.scores[other]+=v;log('Foul: '+v+' points to '+names()[other]);state.turn=other;state.break=0;state.freeBall=false;if(state.phase==='colourAfterRed')state.phase='reds';render();say('Foul. '+v+' points to '+names()[other]+'. '+names()[other]+' '+state.scores[other]+'. '+names()[state.turn]+' to play.')}
 function undo(){if(!state.history.length){say('Nothing to undo');return}let prev=state.history.pop();Object.assign(state,prev);render();say('Undone')}
-function newFrame(){if(confirm('Start a new frame?')){state={scores:[0,0],turn:0,reds:15,phase:'reds',nextColor:2,break:0,history:[],log:[]};render();say(names()[0]+' to play')}}
+function newFrame(){if(confirm('Start a new frame?')){state={scores:[0,0],turn:0,reds:15,phase:'reds',nextColor:2,break:0,history:[],log:[],freeBall:false};render();say(names()[0]+' to play')}}
 function command(txt){txt=txt.toLowerCase().trim();document.getElementById('heard').textContent='Heard: '+txt;
-if(txt.includes('undo'))return undo();if(txt.includes('miss')||txt.includes('end turn')||txt.includes('end visit')||txt.includes('safety'))return miss();
+if(txt.includes('undo'))return undo();if(txt.includes('cancel free ball'))return cancelFreeBall();if(txt.includes('free ball'))return activateFreeBall();
+if(txt.includes('miss')||txt.includes('end turn')||txt.includes('end visit')||txt.includes('safety'))return miss();
 if(txt.includes('foul')){let m=txt.match(/[4-7]/);return foul(m?parseInt(m[0]):4)}
 for(let b of ['red','yellow','green','brown','blue','pink','black'])if(txt.includes(b)){pot(b);return}
-say('Sorry, I did not understand');}
+say('Sorry, I did not understand')}
 function start(){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('Speech recognition is not supported in this browser. Try Chrome on Android.');return}
 recognition=new SR();recognition.lang='en-GB';recognition.continuous=true;recognition.interimResults=false;recognition.onresult=e=>{let t=e.results[e.results.length-1][0].transcript;command(t)};recognition.onerror=e=>{document.getElementById('heard').textContent='Voice error: '+e.error};recognition.onend=()=>{if(listening)try{recognition.start()}catch(e){}};listening=true;document.getElementById('listen').textContent='🔴 Stop listening';recognition.start()}
 function stop(){listening=false;if(recognition)recognition.stop();document.getElementById('listen').textContent='🎙️ Start listening'}
 document.getElementById('listen').onclick=()=>listening?stop():start();
 document.getElementById('p1').oninput=render;document.getElementById('p2').oninput=render;
 render();
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
