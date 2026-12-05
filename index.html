@@ -210,9 +210,18 @@ function pot(ball){
     state.scores[state.turn]+=points[ball];
     state.break+=points[ball];
     if(match.active)match.balls[state.turn]++;
-    log(names()[state.turn]+' potted '+ball+' (+'+points[ball]+')');
-    state.phase=state.reds>0?'reds':'colors';
-    state.nextColor=2;
+    if(state.reds>0){
+      log(names()[state.turn]+' potted '+ball+' (+'+points[ball]+')');
+      state.phase='reds';
+    }else{
+      state.phase='colors';
+      state.nextColor=2;
+      if(ball==='yellow'){
+        log(names()[state.turn]+' potted yellow (+2); yellow spotted to start colour sequence');
+      }else{
+        log(names()[state.turn]+' potted '+ball+' (+'+points[ball]+')');
+      }
+    }
     render();
     return;
   }
