@@ -83,6 +83,13 @@ function formatAvgShot(totalSec,count){
   return (totalSec/count).toFixed(1)+'s';
 }
 
+function normalizePhaseAfterBreakEnd(){
+  if(state.phase==='colourAfterRed'||(state.phase==='reds'&&state.reds===0)){
+    state.phase=state.reds>0?'reds':'colors';
+    if(state.phase==='colors')state.nextColor=2;
+  }
+}
+
 function recordPotTiming(playerIndex){
   const now=Date.now();
   if(state.break>0 && state.lastPotTime!==null){
@@ -243,7 +250,7 @@ function miss(){
   log(names()[state.turn]+' ended visit');
   state.turn=1-state.turn;
   state.break=0;
-  if(state.phase==='colourAfterRed')state.phase='reds';
+  normalizePhaseAfterBreakEnd();
   render();
   say(names()[state.turn]+' to play. '+names()[0]+' '+state.scores[0]+'. '+names()[1]+' '+state.scores[1]+'.');
 }
@@ -269,10 +276,7 @@ function foul(v,recipientIndex=null){
   state.turn=recipient;
   state.break=0;
   state.freeBall=false;
-  if(state.phase==='colourAfterRed'){
-    state.phase=state.reds>0?'reds':'colors';
-    state.nextColor=2;
-  }
+  normalizePhaseAfterBreakEnd();
   state.pendingReplay={offender:offender,incoming:recipient};
   log('Foul by '+names()[offender]+': '+v+' points to '+names()[recipient]);
   render();
@@ -285,6 +289,9 @@ function acceptReplay(){
   const offender=state.pendingReplay.offender;
   state.pendingReplay=null;
   state.turn=offender;
+  state.break=0;
+  state.freeBall=false;
+  normalizePhaseAfterBreakEnd();
   resetBreakTiming();
   render();
   say(names()[offender]+' to play again');
@@ -294,6 +301,9 @@ function declineReplay(){
   if(!state.pendingReplay)return;
   save();
   state.pendingReplay=null;
+  state.break=0;
+  state.freeBall=false;
+  normalizePhaseAfterBreakEnd();
   resetBreakTiming();
   render();
   say(names()[state.turn]+' to play from the current position');
