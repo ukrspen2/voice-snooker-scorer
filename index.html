@@ -269,6 +269,10 @@ function foul(v,recipientIndex=null){
   state.turn=recipient;
   state.break=0;
   state.freeBall=false;
+  if(state.phase==='colourAfterRed'){
+    state.phase=state.reds>0?'reds':'colors';
+    state.nextColor=2;
+  }
   state.pendingReplay={offender:offender,incoming:recipient};
   log('Foul by '+names()[offender]+': '+v+' points to '+names()[recipient]);
   render();
