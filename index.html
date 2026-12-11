@@ -18,7 +18,6 @@ button:active{transform:scale(.98)}.ball{color:white}.red{background:#c33}.yello
 </head>
 <body><main>
 <h1>🎱 Voice Snooker Scorer</h1>
-<div class="card row"><div><label>Player 1</label><input id="p1" value="Adam"></div><div><label>Player 2</label><input id="p2" value="Brian"></div></div>
 <div class="card row">
   <div>
     <div class="name" id="n1">Adam</div>
@@ -40,9 +39,10 @@ button:active{transform:scale(.98)}.ball{color:white}.red{background:#c33}.yello
 <div id="replayChoice" class="card small" style="display:none;text-align:center"><div id="replayText">Replay decision</div><div class="row"><button onclick="acceptReplay()">Ask opponent to play again</button><button onclick="declineReplay()">Continue from here</button></div></div>
 <div class="row"><button onclick="undo()">↩ Undo</button><button onclick="newFrame()">New frame</button></div>
 </div>
+<div class="card row"><div><label>Player 1</label><input id="p1" value="Adam"></div><div><label>Player 2</label><input id="p2" value="Brian"></div></div>
 <div class="card" id="matchCard"><strong>Match</strong><div class="status small" id="matchStatus">No match in progress</div><button onclick="startMatch()" style="width:100%">Start match</button><button onclick="endMatch()" style="width:100%">End match</button><div id="matchSummary"></div></div>
 <div class="card"><strong>Recent actions</strong><div class="history" id="history"></div></div>
-<div class="card small">Voice commands: start match, end match, red, yellow, green, brown, blue, pink, black, miss, end turn, foul, free ball, cancel free ball, undo. For fouls, say “foul 4 points to Brian” (or Adam); 4 is the minimum and 7 the maximum. After a foul, say “play again” to ask the opponent to replay the shot, or “continue” to play from the current position.</div>
+<div class="card small">Voice commands: start match, end match, say a player's name to switch who is at the table, red, yellow, green, brown, blue, pink, black, miss, end turn, foul, free ball, cancel free ball, undo. For fouls, say “foul 4 points to Brian” (or Adam); 4 is the minimum and 7 the maximum. After a foul, say “play again” to ask the opponent to replay the shot, or “continue” to play from the current position.</div>
 </main>
 <script>
 let state={
@@ -106,6 +106,25 @@ function recordPotTiming(playerIndex){
 
 function resetBreakTiming(){
   state.lastPotTime=null;
+}
+
+function switchToPlayer(playerIndex){
+  if(state.phase==='finished'){say('Frame is finished. Start a new frame.');return}
+  if(playerIndex!==0&&playerIndex!==1)return;
+  if(state.turn===playerIndex){
+    say(names()[playerIndex]+' is already at the table');
+    return;
+  }
+  save();
+  state.pendingReplay=null;
+  state.freeBall=false;
+  resetBreakTiming();
+  state.turn=playerIndex;
+  state.break=0;
+  normalizePhaseAfterBreakEnd();
+  log('Table switched to '+names()[playerIndex]);
+  render();
+  say(names()[playerIndex]+' to play');
 }
 
 function render(){
@@ -446,6 +465,12 @@ function command(txt){
     let recipient=null;
     for(let i=0;i<2;i++){if(ns[i] && spoken.includes(ns[i]))recipient=i}
     return foul(penalty,recipient);
+  }
+  let ns=names().map(n=>n.toLowerCase().trim());
+  for(let i=0;i<2;i++){
+    if(ns[i] && txt===ns[i]){
+      return switchToPlayer(i);
+    }
   }
   for(let b of ['red','yellow','green','brown','blue','pink','black'])if(txt.includes(b)){pot(b);return}
   say('Sorry, I did not understand');
