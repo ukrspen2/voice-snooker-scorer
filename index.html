@@ -27,17 +27,17 @@ button:active{transform:scale(.98)}.ball{color:white}.red{background:#c33}.yello
 <h1>🎱 Voice Snooker Scorer</h1>
 <div class="card row">
   <div>
-    <div class="name" id="n1">Adrian</div>
+    <div class="name" id="n1">Adam</div>
     <div class="score" id="s1">0</div>
     <div class="player-stats" id="stats1">Avg shot: —<br>Foul pts given: 0</div>
   </div>
   <div>
-    <div class="name" id="n2">Daniel</div>
+    <div class="name" id="n2">Brian</div>
     <div class="score" id="s2">0</div>
     <div class="player-stats" id="stats2">Avg shot: —<br>Foul pts given: 0</div>
   </div>
 </div>
-<div class="card"><div class="status" id="status">Adrian to play · reds remaining: 15</div><div class="status small" id="break">Break: 0</div>
+<div class="card"><div class="status" id="status">Adam to play · reds remaining: 15</div><div class="status small" id="break">Break: 0</div>
 <button id="listen">🎙️ Start listening</button><div class="status small" id="heard">Voice transcript will appear here</div>
 <div class="row"><button onclick="pot('red')">Red · 1</button><button onclick="pot('yellow')">Yellow · 2</button><button onclick="pot('green')">Green · 3</button></div>
 <div class="row"><button onclick="pot('brown')">Brown · 4</button><button onclick="pot('blue')">Blue · 5</button><button onclick="pot('pink')">Pink · 6</button></div>
@@ -46,7 +46,7 @@ button:active{transform:scale(.98)}.ball{color:white}.red{background:#c33}.yello
 <div id="replayChoice" class="card small" style="display:none;text-align:center"><div id="replayText">Replay decision</div><div class="row"><button onclick="acceptReplay()">Ask opponent to play again</button><button onclick="declineReplay()">Continue from here</button></div></div>
 <div class="row"><button onclick="undo()">↩ Undo</button><button onclick="newFrame()">New frame</button></div>
 </div>
-<div class="card row"><div><label>Player 1</label><input id="p1" value="Adrian"></div><div><label>Player 2</label><input id="p2" value="Daniel"></div></div>
+<div class="card row"><div><label>Player 1</label><input id="p1" value="Adam"></div><div><label>Player 2</label><input id="p2" value="Brian"></div></div>
 <div class="card" id="matchCard"><strong>Match</strong><div class="status small" id="matchStatus">No match in progress</div><button onclick="startMatch()" style="width:100%">Start match</button><button onclick="endMatch()" style="width:100%">End match</button><div id="matchSummary"></div></div>
 <div class="card" id="savedMatchesCard">
   <strong>Previous matches</strong>
@@ -59,7 +59,7 @@ button:active{transform:scale(.98)}.ball{color:white}.red{background:#c33}.yello
   <div id="savedMatchesList"></div>
 </div>
 <div class="card"><strong>Recent actions</strong><div class="history" id="history"></div></div>
-<div class="card small">Voice commands: start match, end match, say a player's name to switch who is at the table, red, yellow, green, brown, blue, pink, black, miss, end turn, foul, free ball, cancel free ball, undo. For fouls, say “foul 4 points to Daniel” (or Adrian); 4 is the minimum and 7 the maximum. After a foul, say “play again” to ask the opponent to replay the shot, or “continue” to play from the current position.</div>
+<div class="card small">Voice commands: start match, end match, say a player's name to switch who is at the table, red, yellow, green, brown, blue, pink, black, miss, end turn, foul, free ball, cancel free ball, undo. For fouls, say “foul 4 points to Brian” (or Adam); 4 is the minimum and 7 the maximum. After a foul, say “play again” to ask the opponent to replay the shot, or “continue” to play from the current position.</div>
 </main>
 <script>
 const MATCH_STORAGE_KEY='snookerMatchHistory_v1';
@@ -384,7 +384,7 @@ function pot(ball){
       state.phase='reds';
     }else{
       state.phase='colors';
-      state.nextColor=2;
+      state.nextColor=2; // Start colour sequence at yellow
       if(ball==='yellow'){
         log(names()[state.turn]+' potted yellow (+2); yellow spotted to start colour sequence');
       }else{
@@ -655,4 +655,3 @@ render();
 renderSavedMatches();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
-```[cite: 1]
