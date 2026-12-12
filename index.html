@@ -68,7 +68,7 @@ let state={
   turn:0,
   reds:15,
   phase:'reds',
-  nextColor:2,
+  nextColor:1,
   break:0,
   history:[],
   log:[],
@@ -236,7 +236,7 @@ function clearSavedMatches(){
 function normalizePhaseAfterBreakEnd(){
   if(state.phase==='colourAfterRed'||(state.phase==='reds'&&state.reds===0)){
     state.phase=state.reds>0?'reds':'colors';
-    if(state.phase==='colors')state.nextColor=2;
+    if(state.phase==='colors')state.nextColor=1;
   }
 }
 
@@ -384,7 +384,7 @@ function pot(ball){
       state.phase='reds';
     }else{
       state.phase='colors';
-      state.nextColor=2; // Start colour sequence at yellow
+      state.nextColor=1; // Start colour sequence at yellow
       if(ball==='yellow'){
         log(names()[state.turn]+' potted yellow (+2); yellow spotted to start colour sequence');
       }else{
@@ -406,7 +406,7 @@ function pot(ball){
     if(match.active)match.balls[state.turn]++;
     log(names()[state.turn]+' potted '+ball+' (+'+points[ball]+')');
     state.nextColor++;
-    if(state.nextColor>7){
+    if(state.nextColor>6){
       resetBreakTiming();
       say('Frame complete');
       state.phase='finished';
@@ -543,7 +543,7 @@ function startMatch(){
     turn:0,
     reds:15,
     phase:'reds',
-    nextColor:2,
+    nextColor:1,
     break:0,
     history:[],
     log:[],
@@ -580,7 +580,7 @@ function newFrame(){
       turn:0,
       reds:15,
       phase:'reds',
-      nextColor:2,
+      nextColor:1,
       break:0,
       history:[],
       log:[],
